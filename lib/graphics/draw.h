@@ -12,7 +12,7 @@
  *
  * So a game draws everything for one picture, then shows it once.
  *
- * Two frames (step 4b): draw_* always writes the back frame, while DMA reads
+ * Two frames: draw_* always writes the back frame, while DMA reads
  * the front one. draw_show_async() sends the back frame and swaps the two, so
  * drawing can start again at once without tearing what is still going out.
  * The new back frame starts as a copy of the picture just sent.

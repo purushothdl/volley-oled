@@ -1,5 +1,5 @@
-#ifndef GAME_H
-#define GAME_H
+#ifndef LOOP_H
+#define LOOP_H
 
 #include <stdint.h>
 
@@ -32,10 +32,10 @@ typedef struct {
     uint32_t hits;                      /* enemies shot down, all rounds */
     uint32_t rounds;                    /* rounds lost: an enemy got through */
     uint32_t best;                      /* best score of any round */
-} game_stats_t;
+} loop_stats_t;
 
 /* The caller starts the display and initialises input. Pass a null stop
    callback for continuous play. On exit, *stats holds the session totals. */
-void game_run(uint32_t hz, int (*stop)(void), game_stats_t *stats);
+void loop_run(uint32_t hz, int (*stop)(void), loop_stats_t *stats);
 
 #endif

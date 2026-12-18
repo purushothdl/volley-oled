@@ -1,7 +1,9 @@
 # Volley: a shooter for a 128x64 OLED on the STM32F446RE (NUCLEO-F446RE).
 #
-#   make                build build/O2/volley.elf (and .bin, .lst, .map)
+#   make                build the game as a plain loop: build/loop/O2/volley.elf
 #   make flash          build and flash over SWD (probe-rs)
+#   APP=loop            which version to build: the folder in src/ that decides
+#                       what runs when (default loop)
 #   make monitor        open the serial port at 115200 baud (tio; quit with Ctrl-t q)
 #   OPT=0               optimisation level (default 2)
 #
@@ -11,17 +13,18 @@ CC      := arm-none-eabi-gcc
 OBJCOPY := arm-none-eabi-objcopy
 OBJDUMP := arm-none-eabi-objdump
 OPT     ?= 2
-BUILD   := build
+APP     ?= loop
+BUILD   := build/$(APP)
 NAME    := volley
 CHIP    := STM32F446RE
 
 CPU     := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
-INCS    := -Isrc -Isrc/game -Isrc/loop -Ilib/core -Ilib/devices -Ilib/graphics -Iboard/cmsis
+INCS    := -Isrc -Isrc/game -Isrc/$(APP) -Ilib/core -Ilib/devices -Ilib/graphics -Iboard/cmsis
 CFLAGS  := $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
            -Wall -Wextra -g -O$(OPT) -MMD -MP -DSTM32F446xx $(INCS)
 LDFLAGS := $(CPU) -T board/linker.ld -nostdlib -Wl,--gc-sections
 
-SRCS    := $(wildcard src/*.c src/*/*.c lib/*/*.c)
+SRCS    := $(wildcard src/*.c src/game/*.c src/$(APP)/*.c lib/*/*.c)
 OBJS    := $(patsubst %.c,$(BUILD)/O$(OPT)/%.o,$(SRCS)) $(BUILD)/O$(OPT)/board/startup.o
 OUT     := $(BUILD)/O$(OPT)
 ELF     := $(OUT)/$(NAME).elf
@@ -56,6 +59,6 @@ monitor:
 	@tio -b 115200 $(PORT); rc=$$?; stty sane 2>/dev/null; exit $$rc
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build
 
 -include $(OBJS:.o=.d)

@@ -17,12 +17,12 @@
  *
  * Do not time across a WFI: in Sleep mode HCLK is off unless a debugger set
  * DBG_SLEEP (RM0390 33.16.3), so the count may stop while the CPU sleeps. Use
- * a timer for that (adc_tick uses TIM2).
+ * a timer for that.
  *
  * SysTick is not touched, so this works next to delay.h and under Baton.
  * Baton reads the same counter, so nothing here may write to it.
  *
- * The DWT is not in the SVD or PM0214; the names are from CMSIS core_cm4.h.
+ * The DWT is not in ST's PM0214; the names are from CMSIS core_cm4.h.
  *
  * In the header as static inline: the cost of a read is part of what gets timed.
  */

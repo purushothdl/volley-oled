@@ -87,7 +87,7 @@ static void hit_check(world_t *w)
 }
 
 /* Field by field: zeroing a whole struct this size makes the compiler call
-   memset, and there is no C library here (same as adc_tick). */
+   memset, and there is no C library here. */
 static void world_start(world_t *w)
 {
     w->ship_x = (WORLD_WIDTH - SHIP_W) / 2;

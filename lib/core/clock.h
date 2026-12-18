@@ -19,7 +19,7 @@
  *
  * The getters report the clock the hardware is running now. They return the
  * reset-default 16 MHz until clock_init() has run, so programs that never call
- * it (blink, uart_cli, ...) keep their 16 MHz timing unchanged. Drivers that
+ * it keep their 16 MHz timing unchanged. Drivers that
  * depend on a bus clock (uart.c, pwm.c) must call a getter instead of
  * hard-coding a frequency, and be initialised after clock_init().
  */

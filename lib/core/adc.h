@@ -6,7 +6,7 @@
 /*
  * ADC1, one polled conversion at a time. For readings taken now and then
  * (once a game frame), where a DMA ring would be machinery with nothing to
- * win. programs/adc_dma and adc_tick show the continuous ways.
+ * win.
  *
  * Channels 0-7 are pins PA0-PA7 (datasheet Table 10). On the Nucleo:
  * channel 0 = PA0 = A0, channel 1 = PA1 = A1.

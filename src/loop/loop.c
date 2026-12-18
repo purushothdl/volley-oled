@@ -1,12 +1,12 @@
 #include "cycles.h"
 #include "draw.h"
-#include "game.h"
+#include "loop.h"
 #include "input.h"
 #include "render.h"
 #include "tick.h"
 #include "world.h"
 
-static void timing_clear(game_stats_t *s)
+static void timing_clear(loop_stats_t *s)
 {
     s->ticks = 0u;
     s->frames = 0u;
@@ -15,7 +15,7 @@ static void timing_clear(game_stats_t *s)
     s->work_total_us = 0u;
 }
 
-void game_run(uint32_t hz, int (*stop)(void), game_stats_t *stats)
+void loop_run(uint32_t hz, int (*stop)(void), loop_stats_t *stats)
 {
     world_t w;
     input_t in;

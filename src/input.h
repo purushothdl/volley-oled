@@ -14,8 +14,8 @@
  *
  * input_init() reads the centre once, so the stick must be left alone then.
  * A reading counts as a push only past INPUT_DEAD_ZONE from that centre:
- * a resting stick is never exactly in the middle (2037 / 2063 measured in
- * adc_dma), and without the gap the cursor would creep on its own.
+ * a resting stick is never exactly in the middle (2037 / 2063
+ * measured), and without the gap the ship would creep on its own.
  *
  * The button is read once per input_read(). Read once a game frame (about
  * 24 ms apart), contact bounce (a few ms) is over before the next look, so
