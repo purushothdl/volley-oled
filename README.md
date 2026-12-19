@@ -62,10 +62,12 @@ The joystick's `+5V` pin goes to 3V3, so its output stays inside the ADC's range
 
 ## Build and run
 
-Needs `arm-none-eabi-gcc` and `probe-rs`.
+Needs `arm-none-eabi-gcc`, `probe-rs` and `tio`. Clone with
+`--recurse-submodules`, because Baton is a git submodule.
 
 ```bash
 make flash          # build at -O2 and flash over SWD (OPT=0 to debug)
+make monitor        # a line of frame times and scores every 5 seconds
 ```
 
 Leave the stick alone during reset: its centre is measured then. The fire button
@@ -77,10 +79,12 @@ starts a new round after GAME OVER.
 src/game/       the game: rules (world), picture (render), sprites
 src/loop/       the plain loop: one tick, one frame
 src/input.c     the stick and button
+src/frame_stats.c   the numbers printed over serial
 lib/core/       drivers: clock, I2C, DMA, ADC, tick, cycle counter
 lib/devices/    the SSD1306
 lib/graphics/   pixels, rectangles, bitmaps, text
 board/          startup code, linker script, CMSIS headers
+baton/          the kernel (git submodule), not used by the plain loop
 ```
 
 Next: the same game as tasks on

@@ -35,6 +35,10 @@ typedef struct {
 void input_init(void);
 void input_read(input_t *in);           /* two conversions and a pin, about 6 us */
 
+/* A seed for the game's random numbers, never 0. Reads the stick, whose last
+   bits wobble from one reset to the next. */
+uint32_t input_seed(void);
+
 uint16_t input_centre_x(void);
 uint16_t input_centre_y(void);
 

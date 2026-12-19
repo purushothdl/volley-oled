@@ -10,7 +10,7 @@
  * lock is needed. Both count freely (never wrapped by hand) and the slot is
  * index & RING_MASK, so RING_SIZE must be a power of two.
  */
-#define RING_SIZE 64u            /* power of two: index & MASK wraps correctly */
+#define RING_SIZE 256u           /* power of two: index & MASK wraps correctly */
 #define RING_MASK (RING_SIZE - 1u)
 
 /* Keeps the compiler from moving memory accesses across the index update. */

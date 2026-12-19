@@ -56,6 +56,16 @@ void input_read(input_t *in)
     g_fire_before = in->fire;
 }
 
+/* The readings are 12 bits, so they cannot reach the constant's top bits: the
+   result is never 0. */
+uint32_t input_seed(void)
+{
+    input_t in;
+
+    input_read(&in);
+    return 0x9E3779B9u ^ ((uint32_t)in.raw_x << 16) ^ (uint32_t)in.raw_y;
+}
+
 uint16_t input_centre_x(void)
 {
     return g_centre_x;
