@@ -35,9 +35,8 @@ At `-O2`, 180 MHz, 30 frames a second.
 | One frame on the wire, calculated | 23,577 us |
 | One frame sent, CPU waiting | 23,586 us |
 | CPU time to start a send by DMA | 228 us, most of it copying the frame |
-| All the CPU work for one game frame | 281 us average, 292 us longest, of a 33,300 us tick |
-
-Those game frames are normal play. The GAME OVER panel draws more.
+| CPU work for one frame, playing | about 282 us of a 33,300 us tick |
+| CPU work for one frame, GAME OVER panel showing | 424 us |
 
 At 50 frames a second a tick is 20 ms, shorter than the send, so the loop
 misses some: 80 of 539 ticks, or about 42 frames a second on the screen.

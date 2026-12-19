@@ -3,7 +3,7 @@
 #   make                build the game as a plain loop: build/loop/O2/volley.elf
 #   make flash          build and flash over SWD (probe-rs)
 #   APP=loop            which version to build: the folder in src/ that decides
-#                       what runs when (default loop)
+#                       what runs when: loop (default) or baton
 #   make monitor        open the serial port at 115200 baud (tio; quit with Ctrl-t q)
 #   OPT=0               optimisation level (default 2)
 #
@@ -20,11 +20,18 @@ CHIP    := STM32F446RE
 
 CPU     := -mcpu=cortex-m4 -mthumb -mfloat-abi=soft
 INCS    := -Isrc -Isrc/game -Isrc/$(APP) -Ilib/core -Ilib/devices -Ilib/graphics -Iboard/cmsis
-CFLAGS  := $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
+CFLAGS   = $(CPU) -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
            -Wall -Wextra -g -O$(OPT) -MMD -MP -DSTM32F446xx $(INCS)
 LDFLAGS := $(CPU) -T board/linker.ld -nostdlib -Wl,--gc-sections
 
 SRCS    := $(wildcard src/*.c src/game/*.c src/$(APP)/*.c lib/*/*.c)
+ifeq ($(APP),baton)
+ifeq ($(wildcard baton/include/baton.h),)
+$(error baton/ is empty: run git submodule update --init)
+endif
+INCS    += -Ibaton/include -Ibaton/src
+SRCS    += $(wildcard baton/src/*.c) baton/port/port_cm4.c
+endif
 OBJS    := $(patsubst %.c,$(BUILD)/O$(OPT)/%.o,$(SRCS)) $(BUILD)/O$(OPT)/board/startup.o
 OUT     := $(BUILD)/O$(OPT)
 ELF     := $(OUT)/$(NAME).elf
