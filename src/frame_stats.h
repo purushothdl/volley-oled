@@ -5,7 +5,7 @@
 #include "world.h"
 
 /*
- * How well the frames are keeping up, printed over serial every 5 seconds.
+ * How well the frames are keeping up, printed over serial every 150 frames.
  * Every version of the game measures and prints the same things, so the lines
  * can be compared.
  *
@@ -28,9 +28,12 @@ void frame_stats_clear(frame_stats_t *s);
 /* Count one finished frame. missed = how many were skipped just before it. */
 void frame_stats_add(frame_stats_t *s, uint32_t work_us, uint32_t missed);
 
+/* "name: frames 150  missed 0  work us avg 281 max 292", with no line end. */
+void frame_stats_print(const frame_stats_t *s, const char *name);
+
 /* After STATS_EVERY frames: print one line and start again. Otherwise it does
-   nothing. Call it outside the timed part. The line fits in the UART's ring,
-   so this only queues it. */
-void frame_stats_report(frame_stats_t *s, const char *version, const world_t *w);
+   nothing. Returns 1 if it printed. Call it outside the timed part. The line
+   fits in the UART's ring, so this only queues it. */
+int frame_stats_report(frame_stats_t *s, const char *version, const world_t *w);
 
 #endif

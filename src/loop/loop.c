@@ -34,7 +34,7 @@ void loop_run(uint32_t hz)
         }
         frame_stats_add(&stats, cycles_to_us(cycles_since(t0)), missed);
 
-        frame_stats_report(&stats, "loop", &w);
+        (void)frame_stats_report(&stats, "loop", &w);
     }
     tick_stop();
     (void)draw_wait();

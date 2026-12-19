@@ -23,6 +23,12 @@
 
 void i2c_dma_init(void);
 
+/* Call `done` from the interrupt each time a write that started has ended,
+   well or badly. Read i2c_dma_result() for which. The priority is for both
+   interrupts: if `done` calls an RTOS, it must be one the RTOS allows. Set this
+   after i2c_dma_init(), with nothing in flight. */
+void i2c_dma_on_done(void (*done)(void), uint32_t irq_priority);
+
 /* Returns once the address is answered and DMA has the bus, or with the
    error that stopped it before then (nothing is in flight in that case). */
 i2c_result_t i2c_dma_write(uint8_t addr, const uint8_t *data, uint32_t n);

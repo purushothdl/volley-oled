@@ -1,18 +1,14 @@
 #include "baton.h"
 #include "cycles.h"
-#include "draw.h"
+#include "display_task.h"
 #include "frame_stats.h"
 #include "game_task.h"
 #include "input.h"
-#include "render.h"
-#include "ssd1306.h"
-#include "uart.h"
 #include "world.h"
 
-/* Baton counts whole ms, so 33, where the loop's 30 Hz timer gives 33.3: this
-   version runs 1% faster. */
-#define FRAME_MS    33u
-#define RETRY_MS    250u
+/* GAME_FPS comes from the Makefile. Baton counts whole ms, so 30 a second is
+   33 ms, where the loop's timer gives 33.3: this version runs 1% faster. */
+#define FRAME_MS    (BATON_TICK_HZ / GAME_FPS)
 
 /*
  * Sleep until the next frame is due, and return how many were missed.
@@ -39,8 +35,7 @@ static uint32_t wait_next_frame(uint32_t *due)
     return passed - 1u;
 }
 
-/* Returns only when a send fails to start. */
-static void play(void)
+void game_task(void)
 {
     world_t w;
     input_t in;
@@ -56,30 +51,11 @@ static void play(void)
         uint32_t t0 = cycles_now();             /* Baton keeps the counter running */
         input_read(&in);
         world_update(&w, in.dx, in.fire_pressed);
-        render_world(&w);
-        if (draw_show_async() != I2C_OK) {
-            break;
-        }
+        display_show(&w);
         frame_stats_add(&stats, cycles_to_us(cycles_since(t0)), missed);
 
-        frame_stats_report(&stats, "baton", &w);
-    }
-    (void)draw_wait();
-}
-
-void game_task(void)
-{
-    for (;;) {
-        i2c_result_t r = ssd1306_init();
-
-        if (r == I2C_OK) {
-            play();
-            uart_puts("a send did not start, trying the display again\r\n");
-        } else {
-            uart_puts("display: ");
-            uart_puts(i2c_result_name(r));
-            uart_puts("\r\n");
+        if (frame_stats_report(&stats, "baton", &w)) {
+            display_report();
         }
-        baton_delay(RETRY_MS);                  /* it may still be starting up */
     }
 }

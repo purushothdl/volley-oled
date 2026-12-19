@@ -7,7 +7,6 @@
 #include "ssd1306.h"
 #include "uart.h"
 
-#define GAME_HZ     30u
 #define RETRY_MS    250u
 
 /* Wiring: i2c.h and input.h. Leave the joystick centred at reset.
@@ -25,7 +24,7 @@ int main(void)
         i2c_result_t r = ssd1306_init();
 
         if (r == I2C_OK) {
-            loop_run(GAME_HZ);
+            loop_run(GAME_FPS);
             uart_puts("a send did not start, trying the display again\r\n");
         } else {
             uart_puts("display: ");

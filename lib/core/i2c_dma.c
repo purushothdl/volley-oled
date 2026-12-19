@@ -17,6 +17,8 @@
 static volatile int g_busy;
 static volatile i2c_result_t g_result;
 
+static void (*g_done)(void);               /* 0: nobody to tell */
+
 void i2c_dma_init(void)
 {
     RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
@@ -28,6 +30,13 @@ void i2c_dma_init(void)
     NVIC_EnableIRQ(I2C1_ER_IRQn);
 }
 
+void i2c_dma_on_done(void (*done)(void), uint32_t irq_priority)
+{
+    g_done = done;
+    NVIC_SetPriority(STREAM_IRQ, irq_priority);
+    NVIC_SetPriority(I2C1_ER_IRQn, irq_priority);
+}
+
 /* Both interrupts end here. The order is RM0390 24.3.8 for a controller
    transmitter: DMA requests off, wait for BTF, then stop. */
 static void finish(i2c_result_t r)
@@ -37,6 +46,9 @@ static void finish(i2c_result_t r)
     DMA1->HIFCR = FLAGS;
     g_result = i2c_end(r);                  /* up to 2 bytes still leaving: ~46 us at 400 kHz */
     g_busy = 0;
+    if (g_done) {
+        g_done();                           /* last: whoever it wakes may start the next write */
+    }
 }
 
 i2c_result_t i2c_dma_write(uint8_t addr, const uint8_t *data, uint32_t n)

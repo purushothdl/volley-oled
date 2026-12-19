@@ -2,11 +2,11 @@
 #define GAME_TASK_H
 
 /*
- * The whole game as one Baton task: the same frame as src/loop, but the task
- * sleeps in the kernel until the next frame is due, with no timer of its own.
+ * The game task: every 33 ms it reads the input, moves the world on one step
+ * and hands the display task a copy. It never waits for the display, and it is
+ * the only task that prints.
  *
- * Set up the UART, I2C and the input before baton_start(). The task starts the
- * display itself, and tries again if a send fails.
+ * Set up the UART, the input and the display before baton_start().
  */
 void game_task(void);
 

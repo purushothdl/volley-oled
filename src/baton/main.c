@@ -1,6 +1,7 @@
 #include "stm32f4xx.h"
 #include "baton.h"
 #include "clock.h"
+#include "display_task.h"
 #include "fmt.h"
 #include "game_task.h"
 #include "i2c.h"
@@ -9,15 +10,22 @@
 #include "uart.h"
 
 /*
- * Volley on Baton. One task for now: game_task.c.
+ * Volley on Baton. Two tasks, most important first:
+ *   game_task.c       input and rules, every 33 ms
+ *   display_task.c    draws the world and sends it
  *
- * The UART and I2C interrupts are more urgent than BATON_IRQ_PRIORITY, which
- * is allowed only because their handlers never call Baton.
+ * The game comes first so that its speed never depends on the display: a late
+ * picture does less harm than a late step.
+ *
+ * The UART interrupt is more urgent than BATON_IRQ_PRIORITY, which is allowed
+ * only because its handler never calls Baton.
  */
-#define GAME_PRIORITY   1u
-#define STACK_WORDS     256u
+#define GAME_PRIORITY       2u
+#define DISPLAY_PRIORITY    1u
+#define STACK_WORDS         256u
 
 static uint32_t game_stack[STACK_WORDS] __attribute__((aligned(32)));
+static uint32_t display_stack[STACK_WORDS] __attribute__((aligned(32)));
 
 /* Replaces Baton's own, which stops without a word. */
 void baton_panic(const char *reason)
@@ -39,8 +47,10 @@ int main(void)
     i2c_init(I2C_FAST_HZ);
     i2c_dma_init();
     input_init();
-    uart_puts("\r\nvolley: baton, one task\r\n");
+    display_init();
+    uart_puts("\r\nvolley: baton, two tasks\r\n");
 
     baton_task_create("game", game_task, GAME_PRIORITY, game_stack, STACK_WORDS);
+    baton_task_create("display", display_task, DISPLAY_PRIORITY, display_stack, STACK_WORDS);
     baton_start(clock_sysclk_hz());             /* does not return */
 }
