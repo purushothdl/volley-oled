@@ -4,6 +4,7 @@
 #include "frame_stats.h"
 #include "game_task.h"
 #include "input.h"
+#include "input_task.h"
 #include "world.h"
 
 /* GAME_FPS comes from the Makefile. Baton counts whole ms, so 30 a second is
@@ -35,13 +36,17 @@ static uint32_t wait_next_frame(uint32_t *due)
     return passed - 1u;
 }
 
+static world_t g_world;                 /* this task's own: the others get copies */
+
+void game_init(void)
+{
+    world_init(&g_world, input_seed());
+}
+
 void game_task(void)
 {
-    world_t w;
-    input_t in;
     frame_stats_t stats;
 
-    world_init(&w, input_seed());
     frame_stats_clear(&stats);
     uint32_t due = baton_ticks();
 
@@ -49,13 +54,15 @@ void game_task(void)
         uint32_t missed = wait_next_frame(&due);
 
         uint32_t t0 = cycles_now();             /* Baton keeps the counter running */
-        input_read(&in);
-        world_update(&w, in.dx, in.fire_pressed);
-        display_show(&w);
+        int dx;
+        int fire = input_take(&dx);
+        world_update(&g_world, dx, fire);
+        display_show(&g_world);
         frame_stats_add(&stats, cycles_to_us(cycles_since(t0)), missed);
 
-        if (frame_stats_report(&stats, "baton", &w)) {
+        if (frame_stats_report(&stats, "baton", &g_world)) {
             display_report();
+            input_report();
         }
     }
 }

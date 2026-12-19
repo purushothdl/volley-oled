@@ -35,6 +35,9 @@ typedef struct {
 void input_init(void);
 void input_read(input_t *in);           /* two conversions and a pin, about 6 us */
 
+/* Just the button, now: 1 while held. Changes nothing, so any task may ask. */
+int input_fire_held(void);
+
 /* A seed for the game's random numbers, never 0. Reads the stick, whose last
    bits wobble from one reset to the next. */
 uint32_t input_seed(void);

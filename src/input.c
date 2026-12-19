@@ -44,6 +44,11 @@ static int8_t direction(uint16_t raw, uint16_t centre, int flip)
     return flip ? (int8_t)-d : d;
 }
 
+int input_fire_held(void)
+{
+    return (GPIOA->IDR & (1u << FIRE_PIN)) == 0u;        /* low = pressed */
+}
+
 void input_read(input_t *in)
 {
     in->raw_x = adc_read(CH_X);
@@ -51,7 +56,7 @@ void input_read(input_t *in)
     in->dx = direction(in->raw_x, g_centre_x, FLIP_X);
     in->dy = direction(in->raw_y, g_centre_y, FLIP_Y);
 
-    in->fire = (GPIOA->IDR & (1u << FIRE_PIN)) == 0u;    /* low = pressed */
+    in->fire = (uint8_t)input_fire_held();
     in->fire_pressed = in->fire && !g_fire_before;
     g_fire_before = in->fire;
 }
