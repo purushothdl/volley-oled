@@ -4,6 +4,7 @@
 #include "cycles.h"
 #include "display_task.h"
 #include "draw.h"
+#include "fmt.h"
 #include "frame_stats.h"
 #include "i2c_dma.h"
 #include "render.h"
@@ -65,6 +66,10 @@ void display_report(void)
         uart_puts("  error ");
         uart_puts(i2c_result_name(error));
     }
+    if (i2c_freed() != 0u) {
+        uart_puts("  bus freed ");
+        print_dec32(uart_putc, i2c_freed());
+    }
     uart_puts("\r\n");
 }
 
@@ -108,5 +113,6 @@ void display_task(void)
         g_error = r;
         baton_exit_critical(m);
         baton_delay(RETRY_MS);          /* it may still be starting up */
+        i2c_dma_recover(I2C_FAST_HZ);   /* or the bus may be stuck */
     }
 }

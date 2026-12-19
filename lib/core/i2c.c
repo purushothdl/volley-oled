@@ -1,5 +1,6 @@
 #include "stm32f4xx.h"
 #include "clock.h"
+#include "cycles.h"
 #include "i2c.h"
 #include "i2c_bus.h"
 
@@ -17,7 +18,11 @@
    180 MHz, so it only runs out when something is really wrong. */
 #define WAIT_SPINS      200000u
 
+#define FREE_CLOCKS     9u              /* 8 bits and the answer: the most a device can be waiting for */
+#define FREE_HALF_US    5u              /* 100 kHz, slow enough for any device */
+
 static uint32_t g_scl_hz;
+static uint32_t g_freed;
 
 static void pin_af4_open_drain(uint32_t pin)
 {
@@ -35,6 +40,52 @@ static void pin_af4_open_drain(uint32_t pin)
     GPIOB->MODER |= 2u << (pin * 2u);
 }
 
+static void line(uint32_t pin, int high)
+{
+    GPIOB->BSRR = high ? 1u << pin : 1u << (pin + 16u);
+    for (uint32_t t0 = cycles_now(); cycles_to_us(cycles_since(t0)) < FREE_HALF_US; ) {
+    }
+}
+
+static int sda_is_high(void)
+{
+    return (GPIOB->IDR & (1u << SDA_PIN)) != 0u;
+}
+
+/* A device pulls SDA low to answer a byte, and lets go on the next falling
+   edge of SCL. If our chip is reset in between, that edge never comes: the
+   device holds SDA, I2C1 sees a busy bus and never sends a clock. Resetting our
+   chip again does not help, because the device is not reset with it. So clock
+   SCL by hand until SDA goes high, then send a stop. */
+static void free_bus(void)
+{
+    if (sda_is_high()) {
+        return;
+    }
+    for (uint32_t i = 0u; i < FREE_CLOCKS && !sda_is_high(); i++) {
+        line(SCL_PIN, 0);
+        line(SCL_PIN, 1);
+    }
+    if (!sda_is_high()) {
+        return;                         /* not this fault: a wire or a short */
+    }
+    line(SCL_PIN, 0);                   /* stop: SDA rises while SCL is high */
+    line(SDA_PIN, 0);
+    line(SCL_PIN, 1);
+    line(SDA_PIN, 1);
+    g_freed++;
+}
+
+/* Both lines released, driven by us and not by I2C1. */
+static void pin_gpio_open_drain(uint32_t pin)
+{
+    GPIOB->BSRR = 1u << pin;            /* high first, so the switch makes no low pulse */
+    GPIOB->OTYPER |= 1u << pin;
+    GPIOB->PUPDR &= ~(3u << (pin * 2u));
+    GPIOB->MODER &= ~(3u << (pin * 2u));
+    GPIOB->MODER |= 1u << (pin * 2u);
+}
+
 void i2c_init(uint32_t hz)
 {
     uint32_t pclk = clock_pclk1_hz();
@@ -44,11 +95,17 @@ void i2c_init(uint32_t hz)
 
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
     RCC->APB1ENR |= RCC_APB1ENR_I2C1EN;
+
+    I2C1->CR1 = 0u;                     /* it may be running: this is also the way to recover */
+    cycles_start();
+    pin_gpio_open_drain(SCL_PIN);
+    pin_gpio_open_drain(SDA_PIN);
+    free_bus();
     pin_af4_open_drain(SCL_PIN);
     pin_af4_open_drain(SDA_PIN);
 
-    /* A software reset clears whatever state a previous run left behind
-       (the board resets, the I2C block may not have seen a stop). */
+    /* A software reset clears a BUSY that a glitch left locked. The lines must
+       be free first (RM0390 24.6.1). */
     I2C1->CR1 = I2C_CR1_SWRST;
     I2C1->CR1 = 0u;
 
@@ -78,6 +135,11 @@ void i2c_init(uint32_t hz)
     I2C1->TRISE = trise;
 
     I2C1->CR1 = I2C_CR1_PE;
+}
+
+uint32_t i2c_freed(void)
+{
+    return g_freed;
 }
 
 uint32_t i2c_scl_hz(void)

@@ -32,8 +32,13 @@ typedef enum {
     I2C_DMA_ERROR,      /* the DMA stream reported a transfer error */
 } i2c_result_t;
 
-/* hz: I2C_STANDARD_HZ or I2C_FAST_HZ. */
+/* hz: I2C_STANDARD_HZ or I2C_FAST_HZ. Also frees a bus that a device is holding
+   low, so call it again to recover from I2C_BUSY (i2c_dma_recover() if DMA writes
+   are used). Takes about 0.1 ms more when the bus was held. */
 void i2c_init(uint32_t hz);
+
+/* How many times since reset i2c_init() found SDA held low and got it released. */
+uint32_t i2c_freed(void);
 
 /* The SCL rate the settings give, which may be a little under the one asked for. */
 uint32_t i2c_scl_hz(void);

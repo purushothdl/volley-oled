@@ -20,7 +20,12 @@ int main(void)
     input_init();
     uart_puts("\r\nvolley: plain loop\r\n");
 
+    uint32_t freed = 0u;
     for (;;) {
+        if (i2c_freed() != freed) {
+            freed = i2c_freed();
+            uart_puts("display: the bus was stuck, freed it\r\n");
+        }
         i2c_result_t r = ssd1306_init();
 
         if (r == I2C_OK) {
@@ -32,5 +37,6 @@ int main(void)
             uart_puts("\r\n");
         }
         delay_ms(RETRY_MS);             /* it may still be starting up */
+        i2c_dma_recover(I2C_FAST_HZ);   /* or the bus may be stuck */
     }
 }

@@ -29,6 +29,10 @@ void i2c_dma_init(void);
    after i2c_dma_init(), with nothing in flight. */
 void i2c_dma_on_done(void (*done)(void), uint32_t irq_priority);
 
+/* After a failed write: gives up on anything in flight (without calling `done`)
+   and sets I2C1 up again, freeing the bus if a device holds it. */
+void i2c_dma_recover(uint32_t hz);
+
 /* Returns once the address is answered and DMA has the bus, or with the
    error that stopped it before then (nothing is in flight in that case). */
 i2c_result_t i2c_dma_write(uint8_t addr, const uint8_t *data, uint32_t n);

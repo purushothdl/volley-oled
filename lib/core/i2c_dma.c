@@ -37,6 +37,20 @@ void i2c_dma_on_done(void (*done)(void), uint32_t irq_priority)
     NVIC_SetPriority(I2C1_ER_IRQn, irq_priority);
 }
 
+void i2c_dma_recover(uint32_t hz)
+{
+    NVIC_DisableIRQ(STREAM_IRQ);
+    NVIC_DisableIRQ(I2C1_ER_IRQn);
+    dma_stream_stop(STREAM);
+    DMA1->HIFCR = FLAGS;
+    i2c_init(hz);                           /* also clears DMAEN and ITERREN */
+    g_busy = 0;
+    NVIC_ClearPendingIRQ(STREAM_IRQ);
+    NVIC_ClearPendingIRQ(I2C1_ER_IRQn);
+    NVIC_EnableIRQ(STREAM_IRQ);
+    NVIC_EnableIRQ(I2C1_ER_IRQn);
+}
+
 /* Both interrupts end here. The order is RM0390 24.3.8 for a controller
    transmitter: DMA requests off, wait for BTF, then stop. */
 static void finish(i2c_result_t r)
