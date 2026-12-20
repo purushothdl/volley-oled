@@ -5,6 +5,7 @@
 #include "game_task.h"
 #include "input.h"
 #include "input_task.h"
+#include "sound_task.h"
 #include "world.h"
 
 /* GAME_FPS comes from the Makefile. Baton counts whole ms, so 30 a second is
@@ -56,7 +57,20 @@ void game_task(void)
         uint32_t t0 = cycles_now();             /* Baton keeps the counter running */
         int dx;
         int fire = input_take(&dx);
+        uint32_t prev_shots = g_world.shots;
+        uint32_t prev_hits = g_world.hits;
+        uint8_t was_over = g_world.over;
+
         world_update(&g_world, dx, fire);
+
+        if (!was_over && g_world.over) {
+            sound_play(SOUND_GAME_OVER);
+        } else if (g_world.hits > prev_hits) {
+            sound_play(SOUND_HIT);
+        } else if (g_world.shots > prev_shots) {
+            sound_play(SOUND_SHOT);
+        }
+
         display_show(&g_world);
         frame_stats_add(&stats, cycles_to_us(cycles_since(t0)), missed);
 
