@@ -40,11 +40,16 @@ static void pin_af4_open_drain(uint32_t pin)
     GPIOB->MODER |= 2u << (pin * 2u);
 }
 
+static void wait_half(void)
+{
+    for (uint32_t t0 = cycles_now(); cycles_to_us(cycles_since(t0)) < FREE_HALF_US; ) {
+    }
+}
+
 static void line(uint32_t pin, int high)
 {
     GPIOB->BSRR = high ? 1u << pin : 1u << (pin + 16u);
-    for (uint32_t t0 = cycles_now(); cycles_to_us(cycles_since(t0)) < FREE_HALF_US; ) {
-    }
+    wait_half();
 }
 
 static int sda_is_high(void)
@@ -96,17 +101,20 @@ void i2c_init(uint32_t hz)
     RCC->AHB1ENR |= RCC_AHB1ENR_GPIOBEN;
     RCC->APB1ENR |= RCC_APB1ENR_I2C1EN;
 
-    I2C1->CR1 = 0u;                     /* it may be running: this is also the way to recover */
+    /* I2C1 may be in the middle of a transfer: this is also the way to recover.
+       Clearing PE would let it carry on to the end of that transfer (RM0390
+       24.6.1), so take the pins away and hold it in reset until they are back
+       and the lines are free. Otherwise it can clock the device once more, or
+       come out with BUSY locked. */
     cycles_start();
     pin_gpio_open_drain(SCL_PIN);
     pin_gpio_open_drain(SDA_PIN);
+    I2C1->CR1 = I2C_CR1_SWRST;
+    wait_half();                        /* the pull-ups need a moment */
     free_bus();
     pin_af4_open_drain(SCL_PIN);
     pin_af4_open_drain(SDA_PIN);
-
-    /* A software reset clears a BUSY that a glitch left locked. The lines must
-       be free first (RM0390 24.6.1). */
-    I2C1->CR1 = I2C_CR1_SWRST;
+    wait_half();
     I2C1->CR1 = 0u;
 
     /* FREQ, CCR and TRISE may only change while PE = 0 (RM0390 24.6.8-24.6.9).
