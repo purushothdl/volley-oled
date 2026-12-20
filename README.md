@@ -7,6 +7,8 @@ It is written from the registers up: the I2C and DMA drivers, the display, the
 font and the game. There is no vendor library and no C library, only register
 definitions.
 
+![Volley on the breadboard: the OLED showing GAME OVER, the Nucleo board, the joystick, the fire button and the buzzer](docs/images/volley.jpg)
+
 ## How it works
 
 Two builds share the same game (`src/game/`) and drivers (`lib/`):
@@ -24,6 +26,8 @@ Two builds share the same game (`src/game/`) and drivers (`lib/`):
   - `game` (priority 2) — steps the world every 33 ms and prints stats over UART
   - `display` (priority 1) — renders frames and sends them over I2C DMA (with automatic bus recovery)
   - `sound` (priority 1) — plays beep patterns on the active buzzer for shots, hits and game over
+
+In both:
 
 - **The wire is the limit, not the CPU.** A picture is 1 KB and takes 23.6 ms to
   send at 400 kHz. DMA sends it while the CPU sleeps or draws the next one.
@@ -46,8 +50,22 @@ At `-O2`, 180 MHz, 30 frames a second.
 | CPU work for one frame, playing | about 282 us of a 33,300 us tick |
 | CPU work for one frame, GAME OVER panel showing | 424 us |
 
-At 50 frames a second a tick is 20 ms, shorter than the send, so the loop
-misses some: 80 of 539 ticks, or about 42 frames a second on the screen.
+### The loop against Baton
+
+At 30 steps a second both keep up, and a player sees no difference. Ask for 50
+(`FPS=50`) and a step is 20 ms, shorter than the send:
+
+| Asked for 50 steps a second | Plain loop | Baton |
+|---|---|---|
+| Game steps a second | about 42 | **50** |
+| Game steps missed, per 150 done | 27 | **0** |
+| Pictures a second | about 42 | about 42 |
+
+In the loop, the screen slows the game. With tasks, it only slows the picture:
+the game hands over a copy of its world and never waits for the send.
+
+Measured with the game and display tasks, before the input and sound tasks were
+added.
 
 ## Hardware
 
