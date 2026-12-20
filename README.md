@@ -9,13 +9,21 @@ definitions.
 
 ## How it works
 
-```
-TIM6, 30 times a second
-   |
-   v
-read the stick -> update the world -> draw the picture -> start the send -> sleep
-   src/input.c     src/game/world.c   src/game/render.c   DMA over I2C
-```
+Two builds share the same game (`src/game/`) and drivers (`lib/`):
+
+- **`APP=loop` (default):** a plain superloop driven by `TIM6` at 30 Hz.
+  ```
+  TIM6, 30 times a second
+     |
+     v
+  read the stick -> update the world -> draw the picture -> start the send -> sleep
+     src/input.c     src/game/world.c   src/game/render.c   DMA over I2C
+  ```
+- **`APP=baton`:** four tasks on [Baton](https://github.com/purushothdl/baton-rtos), a small preemptive kernel I wrote:
+  - `input` (priority 3) — reads the stick and debounces the fire button every 5 ms
+  - `game` (priority 2) — steps the world every 33 ms and prints stats over UART
+  - `display` (priority 1) — renders frames and sends them over I2C DMA (with automatic bus recovery)
+  - `sound` (priority 1) — plays beep patterns on the active buzzer for shots, hits and game over
 
 - **The wire is the limit, not the CPU.** A picture is 1 KB and takes 23.6 ms to
   send at 400 kHz. DMA sends it while the CPU sleeps or draws the next one.
@@ -45,7 +53,9 @@ misses some: 80 of 539 ticks, or about 42 frames a second on the screen.
 
 - NUCLEO-F446RE (STM32F446RE, Cortex-M4F at 180 MHz)
 - 0.96 inch 128x64 OLED with an SSD1306, on I2C1 at address 0x3C
-- an analogue joystick with a push button
+- an analogue joystick (KY-023)
+- a dedicated tactile push button for fire
+- a 2-pin active buzzer (used by `APP=baton`)
 
 | Part | Pin | Nucleo |
 |---|---|---|
@@ -55,7 +65,8 @@ misses some: 80 of 539 ticks, or about 42 frames a second on the screen.
 | Joystick | +5V, GND | **3V3**, GND |
 | | VRx | PA0 (A0) |
 | | VRy | PA1 (A1) |
-| | SW | PA8 (D7) |
+| Fire button | one leg, opposite leg | PA8 (D7), GND |
+| Active buzzer | +, - | PA9 (D8), GND |
 
 The joystick's `+5V` pin goes to 3V3, so its output stays inside the ADC's range.
 
@@ -65,8 +76,9 @@ Needs `arm-none-eabi-gcc`, `probe-rs` and `tio`. Clone with
 `--recurse-submodules`, because Baton is a git submodule.
 
 ```bash
-make flash          # build at -O2 and flash over SWD (OPT=0 to debug)
-make monitor        # a line of frame times and scores every 5 seconds
+make flash                  # build and flash the plain loop (OPT=0 to debug)
+make APP=baton flash        # build and flash the 4-task Baton version
+make monitor                # a line of frame times and scores every 5 seconds
 ```
 
 Leave the stick alone during reset: its centre is measured then. The fire button
@@ -77,15 +89,12 @@ starts a new round after GAME OVER.
 ```
 src/game/       the game: rules (world), picture (render), sprites
 src/loop/       the plain loop: one tick, one frame
-src/input.c     the stick and button
+src/baton/      the Baton version: input, game, display and sound tasks
+src/input.c     the stick and fire button
 src/frame_stats.c   the numbers printed over serial
-lib/core/       drivers: clock, I2C, DMA, ADC, tick, cycle counter
-lib/devices/    the SSD1306
+lib/core/       drivers: clock, I2C (+ bus recovery), DMA, ADC, tick, cycle counter
+lib/devices/    the SSD1306 OLED and active buzzer
 lib/graphics/   pixels, rectangles, bitmaps, text
 board/          startup code, linker script, CMSIS headers
-baton/          the kernel (git submodule), not used by the plain loop
+baton/          the kernel (git submodule), used when APP=baton
 ```
-
-Next: the same game as tasks on
-[Baton](https://github.com/purushothdl/baton-rtos), a kernel I wrote, to compare
-with the plain loop.

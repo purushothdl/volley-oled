@@ -48,7 +48,7 @@ void baton_panic(const char *reason)
     }
 }
 
-/* Wiring: i2c.h and input.h. Leave the joystick centred at reset. */
+/* Wiring: i2c.h, input.h and buzzer.h. Leave the joystick centred at reset. */
 int main(void)
 {
     clock_init();

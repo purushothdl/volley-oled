@@ -9,8 +9,9 @@
  *   VRx -> A0 (PA0, ADC channel 0)
  *   VRy -> A1 (PA1, ADC channel 1)
  *   +5V pin -> 3V3 (so the ends are 0 and VDDA), GND -> GND
- *   SW  -> D7 (PA8)   the push button in the stick: pressing joins it to GND,
- *                     so the pin has the internal pull-up and reads 0 when pressed
+ *   FIRE -> D7 (PA8)  tactile push button (or the stick's SW): pressing joins
+ *                     it to GND, so the pin has the internal pull-up and reads
+ *                     0 when pressed
  *
  * input_init() reads the centre once, so the stick must be left alone then.
  * A reading counts as a push only past INPUT_DEAD_ZONE from that centre:
