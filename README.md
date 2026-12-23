@@ -7,7 +7,10 @@ It is written from the registers up: the I2C and DMA drivers, the display, the
 font and the game. There is no vendor library and no C library, only register
 definitions.
 
-![Volley on the breadboard: the OLED showing GAME OVER, the Nucleo board, the joystick, the fire button and the buzzer](docs/images/volley.jpg)
+[![Volley being played: a thumb on the joystick, a finger on the fire button, enemies falling on the OLED](docs/images/gameplay.jpg)](https://purushoth.pages.dev/posts/volley-oled)
+
+[Watch it being played](https://purushoth.pages.dev/posts/volley-oled) (23 seconds, with sound), at the top of
+the post about how it was built.
 
 ## How it works
 
@@ -68,6 +71,8 @@ Measured with the game and display tasks, before the input and sound tasks were
 added.
 
 ## Hardware
+
+![Volley on the breadboard: the OLED showing GAME OVER, the Nucleo board, the joystick, the fire button and the buzzer](docs/images/volley.jpg)
 
 - NUCLEO-F446RE (STM32F446RE, Cortex-M4F at 180 MHz)
 - 0.96 inch 128x64 OLED with an SSD1306, on I2C1 at address 0x3C
